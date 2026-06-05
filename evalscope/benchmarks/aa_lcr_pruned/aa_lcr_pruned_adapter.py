@@ -48,11 +48,19 @@ from evalscope.api.dataset import Sample
 from evalscope.api.registry import register_benchmark
 from evalscope.benchmarks.aa_lcr.aa_lcr_adapter import AALCRAdapter
 from evalscope.constants import Tags
+from evalscope.utils.logger import get_logger
 from evalscope.utils.pruning import StratifiedDiscriminativePruner
+
+logger = get_logger()
 
 _CALIBRATION_FILE = Path(__file__).parent / 'calibration' / 'aa_lcr_scores.json'
 
 _PRUNING_EXTRA_PARAMS = {
+    'pruning_strategy': {
+        'type': 'str',
+        'description': 'Item selection strategy. Only "stratified_discriminative" is supported.',
+        'value': 'stratified_discriminative',
+    },
     'prune_ratio': {
         'type': 'float',
         'description': 'Fraction of benchmark items to keep (0 < value ≤ 1).',
@@ -118,6 +126,13 @@ class AALCRPrunedAdapter(AALCRAdapter):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
+        strategy = self.extra_params.get('pruning_strategy', 'stratified_discriminative')
+        if strategy != 'stratified_discriminative':
+            logger.warning(
+                f'aa_lcr_pruned: unknown pruning_strategy "{strategy}". '
+                'Only "stratified_discriminative" is supported — falling back to it.'
+            )
 
         with open(_CALIBRATION_FILE) as fh:
             cal = json.load(fh)

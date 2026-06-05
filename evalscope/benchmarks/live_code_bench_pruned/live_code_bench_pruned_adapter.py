@@ -68,6 +68,11 @@ _CALIBRATION_FILE = Path(__file__).parent / 'calibration' / 'live_code_bench_v5_
 # Pruning extra_params — mirrored in BenchmarkMeta so they appear in
 # ``evalscope benchmark info live_code_bench_pruned`` output.
 _PRUNING_EXTRA_PARAMS = {
+    'pruning_strategy': {
+        'type': 'str',
+        'description': 'Item selection strategy. Only "stratified_discriminative" is supported.',
+        'value': 'stratified_discriminative',
+    },
     'prune_ratio': {
         'type': 'float',
         'description': 'Fraction of benchmark items to keep (0 < value ≤ 1).',
@@ -153,6 +158,13 @@ class LiveCodeBenchPrunedAdapter(LiveCodeBenchAdapter):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
+        strategy = self.extra_params.get('pruning_strategy', 'stratified_discriminative')
+        if strategy != 'stratified_discriminative':
+            logger.warning(
+                f'live_code_bench_pruned: unknown pruning_strategy "{strategy}". '
+                'Only "stratified_discriminative" is supported — falling back to it.'
+            )
 
         if self.extra_params.get('start_date') or self.extra_params.get('end_date'):
             logger.warning(
